@@ -10,18 +10,20 @@ const mac = process.platform === 'darwin', kat = resolve('proba'), [plik, tryb] 
 rmSync(join(kat, 'dom'), { recursive: true, force: true })
 mkdirSync(join(kat, 'dom/Library/Application Support'), { recursive: true })
 const spij = (s) => new Promise((ok) => setTimeout(ok, s * 1000))
-let exe, wersja, zamknij
+let exe, wersja, zamknij, dziala
 if (mac) {
   const a = resolve(plik)
   assert.ok(!a.startsWith('/Applications'), 'tylko próbna kopia')
   exe = join(a, 'Contents/MacOS/Grafik na zebrania')
   wersja = () => execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(a, 'Contents/Info.plist')]).toString().trim()
-  zamknij = () => execFileSync('pkill', ['-f', a + '/Contents/MacOS'])
+  dziala = () => { try { return !!execFileSync('pgrep', ['-f', exe]).length } catch { return false } }
+  zamknij = () => execFileSync('pkill', ['-f', exe])
 } else {
   execFileSync(resolve(plik), ['/S'])
   exe = join(process.env.LOCALAPPDATA, 'Programs/grafik-zebran/Grafik na zebrania.exe')
   for (let i = 0; i < 60 && !existsSync(exe); i++) await spij(1)
   wersja = () => execFileSync('powershell', ['-Command', `(Get-Item '${exe}').VersionInfo.ProductVersion`]).toString().trim().split('.').slice(0, 3).join('.')
+  dziala = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq Grafik na zebrania.exe']).toString().includes('Grafik')
   zamknij = () => execFileSync('taskkill', ['/F', '/IM', 'Grafik na zebrania.exe'])
 }
 const wlacz = async () => {
@@ -66,9 +68,13 @@ if (tryb === 'aktualizuj') {
   let po = przed
   for (let i = 0; i < 90 && po === przed; i++) { await spij(2); try { po = wersja() } catch { /* instalator właśnie podmienia pliki */ } }
   assert.notEqual(po, przed, 'wersja się nie zmieniła')
-  await spij(10)
-  zamknij() // rzuca błąd, gdy nowa wersja sama się nie otworzyła
-  await spij(3)
+  // Pierwsze otwarcie bywa wolne, bo system sprawdza nową aplikację.
+  for (let i = 0; i < 60 && !dziala(); i++) await spij(1)
+  assert.ok(dziala(), 'nowa wersja sama się nie otworzyła')
+  await spij(5)
+  zamknij()
+  for (let i = 0; i < 20 && dziala(); i++) await spij(1)
+  assert.ok(!dziala(), 'program został włączony po zamknięciu')
   console.log(`${przed} → ${po}`)
 } else await app.close()
 ;[app, o] = await wlacz()
