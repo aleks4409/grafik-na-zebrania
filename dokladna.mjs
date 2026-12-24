@@ -153,18 +153,6 @@ await krok('kopia z hasłem: zapis i powrót', async () => {
   await zrzut('12-kopie')
   await dzial('Kartka'); assert.equal(await o.getByLabel('Nazwa zboru').inputValue(), 'Zbór Przykładowy')
 })
-await krok('zapis w folderze programu Dysk Google', async () => {
-  const f = join(kat, 'Mój dysk')
-  mkdirSync(f, { recursive: true }); await wybor(f)
-  await dzial('Dysk Google')
-  await o.getByRole('button', { name: 'Wybierz folder' }).first().click()
-  await o.getByText(f).waitFor()
-  await menu('Grafik')
-  await o.getByRole('button', { name: 'Zapisz w folderze Dysku' }).click()
-  await o.getByText('Zapisany w folderze').waitFor()
-  await zrzut('13-folder-dysku')
-  assert.ok(readdirSync(f).some((n) => n.endsWith('.pdf')))
-})
 await krok('małe okno i prawdziwe przeciągnięcie pliku myszą do przeglądarki', async () => {
   writeFileSync(join(kat, 'cel.html'), `<meta charset="utf-8"><title>Cel</title><body style="font:40px sans-serif;height:90vh"><p id="p">Upuść plik tutaj</p><script>ondragover=(e)=>e.preventDefault();ondrop=(e)=>{e.preventDefault();const f=e.dataTransfer.files[0];p.textContent='Upuszczono: '+f.name+', '+f.size+' B';document.title='UPUSZCZONO'}</script>`)
   const cel = `file:///${join(kat, 'cel.html').replaceAll('\\', '/')}`
@@ -188,6 +176,18 @@ await krok('małe okno i prawdziwe przeciągnięcie pliku myszą do przeglądark
   pulpit('5-przeciaganie-po')
   assert.ok(ps(`Get-Process msedge | ForEach-Object MainWindowTitle`).includes('UPUSZCZONO'), 'przeglądarka dostała plik')
   await male.getByRole('button', { name: 'Gotowe' }).click()
+})
+await krok('zapis w folderze programu Dysk Google', async () => {
+  const f = join(kat, 'Mój dysk')
+  mkdirSync(f, { recursive: true }); await wybor(f)
+  await dzial('Dysk Google')
+  await o.getByRole('button', { name: 'Wybierz folder' }).first().click()
+  await o.getByText(f).waitFor()
+  await menu('Grafik')
+  await o.getByRole('button', { name: 'Zapisz w folderze Dysku' }).click()
+  await o.getByText('Zapisany w folderze').waitFor()
+  await zrzut('13-folder-dysku')
+  assert.ok(readdirSync(f).some((n) => n.endsWith('.pdf')))
 })
 await krok('okno zgłoszenia błędu', async () => {
   await o.locator('.bok').getByRole('button', { name: 'Zgłoś błąd' }).click()
