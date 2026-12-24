@@ -1,0 +1,27 @@
+# Instaluje wydanie na Windows i przechodzi od listy osób do gotowego PDF. Z polem „poprzednia” zaczyna od starszej wersji i aktualizuje ją z aplikacji.
+name: Próba na Windows
+on:
+  workflow_dispatch:
+    inputs:
+      wersja: { description: Wydanie do sprawdzenia, required: true }
+      poprzednia: { description: Starsze wydanie do zaktualizowania, required: false }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WERSJA: ${{ inputs.wersja }}
+      POPRZEDNIA: ${{ inputs.poprzednia }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --no-save playwright-core@1.66.1
+      - run: gh release download "${POPRZEDNIA:-$WERSJA}" -p Grafik-na-zebrania-Windows.exe
+      - run: node proba.mjs Grafik-na-zebrania-Windows.exe ${POPRZEDNIA:+aktualizuj}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zrzuty, path: proba/*.png, retention-days: 7 }
