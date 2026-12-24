@@ -1,0 +1,27 @@
+# Dłuższa próba zainstalowanej aplikacji ze zrzutami całego ekranu, na wymyślonych osobach.
+name: Dokładna próba na Windows
+on:
+  workflow_dispatch:
+    inputs:
+      wersja: { description: Wydanie do sprawdzenia, required: true }
+      zglos: { description: Wyślij jedno próbne zgłoszenie, type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WERSJA: ${{ inputs.wersja }}
+      ZGLOS: ${{ inputs.zglos }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --no-save playwright-core@1.66.1
+      - run: gh release download "$WERSJA" -p Grafik-na-zebrania-Windows.exe
+      - run: node dokladna.mjs Grafik-na-zebrania-Windows.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dokladna, path: "proba/*.*", retention-days: 7 }
