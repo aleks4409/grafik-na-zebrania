@@ -51,13 +51,14 @@ const menu = (n) => o.locator('.bok').getByRole('button', { name: n, exact: true
 const dzial = async (n) => { await menu('Ustawienia'); await o.locator('.dzialy').getByRole('button', { name: n }).click() }
 const zapisDo = (p) => app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }) }, p)
 const wybor = (p) => app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, p)
-const pdf = async (n) => { const p = join(kat, n); await zapisDo(p); await o.getByRole('button', { name: 'Zapisz PDF' }).click(); await o.getByText('PDF zapisany').waitFor(); assert.equal(readFileSync(p).subarray(0, 5).toString(), '%PDF-') }
+const pdf = async (n) => { const p = join(kat, n); await zapisDo(p); await o.getByRole('button', { name: 'Zapisz PDF', exact: true }).click(); await o.getByText('PDF zapisany').waitFor(); assert.equal(readFileSync(p).subarray(0, 5).toString(), '%PDF-') }
 
 await wlacz()
 await krok('pierwsze otwarcie i osoby', async () => {
   await zrzut('01-start')
   await o.getByLabel('Nazwa zboru').fill('Zbór Przykładowy')
-  await o.getByRole('button', { name: 'Zaczynam' }).click()
+  await o.getByLabel('Początek zebrania').fill('13:00')
+  await o.getByRole('button', { name: 'Zaczynam od zera' }).click()
   await menu('Osoby')
   await o.locator('#nowa-osoba').fill('Piotr Mazur,Tomasz Wrona,Jan Sikora,Michał Dudek,Karol Baran,Filip Lis,Daniel Górski,Igor Pawlak,Szymon Kot,Wiktor Sroka,Oskar Bielak,Leon Czajka,Hubert Nowicki,Norbert Kania,Emil Rak,Robert Wilk,Adam Zieliński'.replaceAll(',', '\n'))
   await o.locator('#nowa-osoba').press('Enter')
@@ -85,7 +86,7 @@ await krok('zadania', async () => {
 await krok('grafik na styczeń, prawdziwe tytuły z jw.org', async () => {
   await menu('Grafik')
   await o.getByRole('button', { name: 'Styczeń 2027' }).click()
-  await o.getByRole('button', { name: 'Ułóż grafik' }).click()
+  await o.getByRole('button', { name: 'Ułóż grafik', exact: true }).click()
   await o.getByRole('button', { name: 'Pobierz tytuły Strażnicy' }).click()
   await o.getByText('Tytuły i pieśni ze Strażnicy wpisane.').waitFor({ timeout: 60_000 })
   assert.ok(await o.getByLabel('Tytuł Strażnicy, 2027-01-10').inputValue())
@@ -189,8 +190,21 @@ await krok('zapis w folderze programu Dysk Google', async () => {
   await zrzut('13-folder-dysku')
   assert.ok(readdirSync(f).some((n) => n.endsWith('.pdf')))
 })
+await krok('wczytanie starych grafików z Worda i PDF', async () => {
+  for (const [plik, ile] of [[resolve('wypelniony.docx'), 6], [join(kat, 'grafik.pdf'), 12]]) {
+    await menu('Osoby')
+    await o.getByRole('button', { name: 'Wczytaj ze starych grafików' }).click()
+    await wybor(plik)
+    await o.getByRole('button', { name: 'Wybierz pliki PDF lub Word' }).click()
+    await o.locator('.blad, .odczytane li').first().waitFor({ timeout: 30_000 })
+    await zrzut(`14-wczytane-${ile}`)
+    assert.equal(await o.locator('.blad').count(), 0)
+    assert.ok(await o.locator('.odczytane li').count() >= ile)
+    await menu('Grafik')
+  }
+})
 await krok('okno zgłoszenia błędu', async () => {
-  await o.locator('.bok').getByRole('button', { name: 'Zgłoś błąd' }).click()
+  await o.locator('.bok').getByRole('button', { name: 'Zgłoś błąd lub pomysł' }).click()
   await o.locator('#opis-bledu').fill('Automatyczna próba na Windows. Hubert Nowicki, 600 100 200')
   await o.locator('.podglad-zgloszenia').getByText('[osoba]').waitFor()
   await zrzut('15-zgloszenie')

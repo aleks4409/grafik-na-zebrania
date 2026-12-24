@@ -35,7 +35,8 @@ const wlacz = async () => {
 }
 let [app, o] = await wlacz()
 await o.getByLabel('Nazwa zboru').fill('Zbór Przykładowy')
-await o.getByRole('button', { name: 'Zaczynam' }).click()
+await o.getByLabel('Początek zebrania').fill('13:00')
+await o.getByRole('button', { name: 'Zaczynam od zera' }).click()
 // Od osób do gotowego PDF, na wymyślonych nazwiskach.
 const menu = (n) => o.locator('.bok').getByRole('button', { name: n, exact: true }).click()
 await menu('Osoby')
@@ -50,11 +51,11 @@ for (const z of ['Przewodniczący', 'Modlitwa początkowa', 'Lektor', 'Modlitwa 
 }
 await o.screenshot({ path: join(kat, '2-zadania.png') })
 await menu('Grafik')
-await o.getByRole('button', { name: 'Ułóż grafik' }).click()
+await o.getByRole('button', { name: 'Ułóż grafik', exact: true }).click()
 await o.locator('.kartka').first().waitFor()
 const pdf = join(kat, 'grafik.pdf')
 await app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }) }, pdf)
-await o.getByRole('button', { name: 'Zapisz PDF' }).click()
+await o.getByRole('button', { name: 'Zapisz PDF', exact: true }).click()
 await o.getByText('PDF zapisany').waitFor()
 assert.equal(readFileSync(pdf).subarray(0, 5).toString(), '%PDF-')
 await o.screenshot({ path: join(kat, '3-grafik.png') })
